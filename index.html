@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="中学校社会科（地理）日本の主な山脈・山地・河川・平野・海流・地形を地図で楽しく学べる学習Webアプリ">
+    <meta property="og:title" content="おぼちりテスト【日本の地形】">
+    <meta property="og:description" content="日本の主な山脈・山地・河川・平野・海流・地形（全48項目）を地図でマスターしよう！">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗾</text></svg>">
+    <title>おぼちりテスト【日本の地形】 | 中学校地理学習アプリ</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- D3.js (v7) & TopoJSON Client CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+    <!-- D3.js (v7) CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+    <script>window.d3 || document.write('<script src="https://unpkg.com/d3@7/dist/d3.min.js"><\/script>');</script>
+    <!-- 紙吹雪エフェクト (Canvas Confetti) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- FontAwesome アイコンライブラリ -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800;900&display=swap');
+        
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            background-color: #f8fafc;
+            touch-action: manipulation;
+        }
+
+        /* SVG マップ描画エリア */
+        #d3MapSvg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background-color: #ffffff;
+            border-radius: 1rem;
+            cursor: grab;
+            touch-action: none;
+        }
+        #d3MapSvg:active {
+            cursor: grabbing;
+        }
+
+        /* ボタンアニメーション */
+        .btn-push {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .btn-push:active {
+            transform: scale(0.96);
+        }
+
+        /* スクロールバー装飾 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col justify-between">
+
+    <header class="bg-indigo-600 text-white shadow-md py-3 px-4 md:px-8 flex justify-between items-center sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <div class="bg-yellow-400 text-indigo-900 p-2 rounded-xl text-xl font-black shadow-sm">
+                <i class="fa-solid fa-mountain-sun"></i>
+            </div>
+            <div>
+                <h1 class="text-lg md:text-2xl font-black tracking-wide">おぼちりテスト【日本の地形】</h1>
+                <p class="text-xs text-indigo-200 hidden sm:block">中学校社会科（地理）日本の主な山脈・山地・河川・平野・海流学習 Webアプリ</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 md:gap-3">
+            <button id="soundToggleBtn" onclick="toggleSound()" class="bg-indigo-700 hover:bg-indigo-800 text-white px-3 py-2 rounded-xl text-xs md:text-sm flex items-center gap-1.5 font-bold btn-push border border-indigo-500">
+                <i id="soundIcon" class="fa-solid fa-volume-high"></i>
+                <span class="hidden md:inline">効果音</span>
+            </button>
+            <button onclick="showHomeMenu()" class="bg-yellow-400 hover:bg-yellow-300 text-indigo-950 px-3.5 md:px-4 py-2 rounded-xl text-xs md:text-sm font-extrabold shadow btn-push flex items-center gap-1.5 border border-yellow-500">
+                <i class="fa-solid fa-house"></i>
+                <span>メニュー</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-6 flex flex-col justify-center">
+
+        <!-- ================= 1. メニュー画面（初期表示） ================= -->
+        <div id="homeScreen" class="bg-white rounded-3xl shadow-xl p-6 md:p-10 border-4 border-indigo-100 max-w-3xl mx-auto w-full transition-all">
+            <div class="text-center mb-6">
+                <span class="bg-rose-100 text-rose-700 px-4 py-1.5 rounded-full text-xs md:text-sm font-black tracking-wider inline-flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-bolt"></i> 一発アウト！サドンデス
+                </span>
+                <h2 id="homeMenuTitle" class="text-2xl md:text-4xl font-black text-slate-800 mt-3 tracking-tight">日本の地形パーフェクトチャレンジ！</h2>
+                <p id="homeMenuSubtitle" class="text-slate-600 mt-2 text-sm md:text-base leading-relaxed">
+                    日本地図の <span class="font-black text-indigo-700">1〜48番</span> で示された地形名を正確に答えよう！<br>
+                    <span class="text-xs text-slate-500 font-bold">※（ ）内の「山脈」「山地」「海」「海流」「平野」「盆地」「台地」などは表示されるので、その前の名称を入力してね！</span><br>
+                    <span class="text-rose-600 font-black">※ 1問でも間違えると即チャレンジ失敗！</span>
+                </p>
+            </div>
+
+            <!-- 操作説明カード -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                <div class="bg-indigo-50/70 border-2 border-indigo-200 p-5 rounded-2xl flex items-center gap-4 shadow-sm min-h-[96px]">
+                    <div class="w-12 h-12 bg-indigo-600 text-white rounded-xl flex items-center justify-center text-xl shadow flex-shrink-0">
+                        <i class="fa-solid fa-keyboard"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm md:text-base">キーボード入力</h3>
+                        <p id="inputDescText" class="text-xs text-slate-600 mt-0.5 leading-relaxed">漢字・ひらがな・カタカナ入力に対応！（ ）の前の名称を入力してEnterキーで解答できます。</p>
+                    </div>
+                </div>
+
+                <div class="bg-emerald-50/70 border-2 border-emerald-200 p-5 rounded-2xl flex items-center gap-4 shadow-sm min-h-[96px]">
+                    <div class="w-12 h-12 bg-emerald-600 text-white rounded-xl flex items-center justify-center text-xl shadow flex-shrink-0">
+                        <i class="fa-solid fa-microphone"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm md:text-base">マイク音声入力</h3>
+                        <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">「マイクボタン」を押して地形名を話すと、自動で音声認識して回答できます。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- スタートボタン -->
+            <button id="startChallengeBtn" onclick="startGame()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg md:text-xl py-4 rounded-2xl shadow-lg transition transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 btn-push border-b-4 border-emerald-700">
+                <i class="fa-solid fa-play"></i> <span id="startBtnText">20問チャレンジスタート！</span>
+            </button>
+
+            <!-- 教師用設定メニューボタン (右下) -->
+            <div class="mt-6 flex justify-end">
+                <button onclick="openTeacherAuthModal()" class="inline-flex items-center gap-2 text-xs text-slate-500 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 border border-slate-300 hover:border-indigo-300 font-bold px-3.5 py-2 rounded-xl transition btn-push">
+                    <i class="fa-solid fa-user-gear"></i>
+                    <span>教師用設定メニュー</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= 2. ゲーム画面 ================= -->
+        <div id="gameScreen" class="hidden flex-1 flex-col gap-2.5">
+            
+            <!-- ステータスバー -->
+            <div class="bg-white rounded-xl shadow-sm py-1.5 px-3 md:px-4 flex justify-between items-center border border-slate-200">
+                <div class="flex items-center gap-1.5 md:gap-2.5">
+                    <span id="questionCountBadge" class="bg-indigo-100 text-indigo-900 font-black text-xs md:text-sm px-2.5 py-0.5 rounded-lg">
+                        第 <span id="currentQNum">1</span> / <span class="totalQNumDisplay">20</span> 問
+                    </span>
+                    <span id="gameModeBadge" class="bg-indigo-100 text-indigo-800 font-extrabold text-[11px] md:text-xs px-2.5 py-0.5 rounded-lg hidden sm:inline-block">
+                        日本の地形（全48問）
+                    </span>
+                    <span class="bg-rose-100 text-rose-700 font-extrabold text-[11px] md:text-xs px-2.5 py-0.5 rounded-lg">
+                        <i class="fa-solid fa-skull"></i> 1ミスで即終了
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <span class="text-[11px] text-slate-500 font-bold">正解数</span>
+                    <span id="scoreDisplay" class="text-base md:text-lg font-black text-emerald-600 leading-none">0</span>
+                    <span class="text-[11px] font-bold text-slate-500">/ <span class="totalQNumDisplay">20</span></span>
+                </div>
+            </div>
+
+            <!-- メインゲームエリア（日本地図 + クイズ操作部） -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-[340px] items-start">
+                
+                <!-- 日本地図表示エリア -->
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm p-2 border border-slate-200 flex flex-col h-[265px] md:h-[360px] relative overflow-hidden">
+                    
+                    <!-- 地図コンテナ -->
+                    <div class="w-full h-full rounded-xl overflow-hidden relative bg-white">
+                        <svg id="d3MapSvg"></svg>
+
+                        <!-- 地図データ読込中／未配置案内インジケーター -->
+                        <div id="mapLoadingOverlay" class="absolute inset-0 bg-slate-100/95 flex flex-col items-center justify-center gap-2 z-30 p-4 text-center transition-opacity duration-300">
+                            <p id="mapLoadingText" class="text-xs md:text-sm font-bold text-slate-700 leading-relaxed">
+                                地図画像「map.jpg」を読み込み中...
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- 右上：全体表示リセットボタン -->
+                    <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+                        <button type="button" onclick="resetMapZoom()" class="bg-white/95 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 px-2.5 py-1.5 rounded-lg text-xs font-extrabold shadow border border-slate-300 flex items-center gap-1 btn-push" title="日本全体を表示">
+                            <i class="fa-solid fa-expand text-indigo-600"></i> 全体表示
+                        </button>
+                    </div>
+
+                    <div id="mapHintBadge" class="absolute bottom-3 left-3 z-20 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 shadow border">
+                        <i class="fa-solid fa-hand-pointer text-indigo-600"></i> ドラッグで移動、スクロール/ピンチで拡大縮小
+                    </div>
+                </div>
+
+                <!-- クイズ解答操作エリア -->
+                <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm p-3.5 md:p-4 border border-slate-200 flex flex-col justify-between gap-2.5">
+                    
+                    <div>
+                        <!-- 出題指示プロンプト（接尾語を明示） -->
+                        <div class="bg-slate-50 border-2 border-indigo-100 rounded-xl px-3 py-2.5 mb-2.5 flex items-center justify-center gap-2 whitespace-nowrap overflow-x-auto">
+                            <span class="text-[11px] font-black text-indigo-600 uppercase tracking-wider">Q.</span>
+                            <span id="questionNumberPill" class="bg-rose-600 text-white font-black text-sm md:text-base px-2.5 py-0.5 rounded-lg shadow-sm">
+                                1番
+                            </span>
+                            <span id="questionSuffixDisplay" class="text-base md:text-lg font-black text-slate-800">
+                                ［ 　　　 ］ (海)
+                            </span>
+                            <span id="questionPrompt" class="text-xs font-bold text-slate-500 hidden sm:inline">
+                                地図の番号の名称を答えよう
+                            </span>
+                        </div>
+
+                        <!-- 入力フォーム＆接尾語横表示＆音声入力 -->
+                        <div class="space-y-2">
+                            <form onsubmit="handleFormSubmit(event)" class="flex items-center gap-2">
+                                <div class="flex-1 flex items-center bg-slate-50 border-2 border-indigo-200 focus-within:border-indigo-600 focus-within:bg-white rounded-xl px-3 py-0.5 transition">
+                                    <input type="text" id="answerInput" placeholder="名称を入力" autocomplete="off" class="w-full bg-transparent text-base font-bold py-1.5 outline-none">
+                                    <span id="inputSuffixTag" class="hidden ml-1.5 px-2.5 py-1 bg-indigo-100 text-indigo-900 font-black text-xs md:text-sm rounded-lg whitespace-nowrap flex-shrink-0 border border-indigo-200">
+                                        (山脈)
+                                    </span>
+                                </div>
+                                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-black px-4 py-2.5 rounded-xl shadow btn-push flex-shrink-0 text-sm">
+                                    解答
+                                </button>
+                            </form>
+
+                            <!-- 音声入力ボタン -->
+                            <button id="voiceBtn" onclick="toggleVoiceRecognition()" type="button" class="w-full bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border-2 border-slate-200 hover:border-emerald-400 font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 shadow-sm text-xs md:text-sm">
+                                <i id="voiceIcon" class="fa-solid fa-microphone text-rose-500 text-base"></i>
+                                <span id="voiceStatusText">音声で答える（マイク起動）</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 正解時の豆知識・解説フィードバック -->
+                    <div id="feedbackBox" class="hidden p-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50 text-center transition-all">
+                        <div id="feedbackResult" class="text-base md:text-lg font-black text-emerald-800 mb-1 flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-circle-check text-emerald-600"></i> 正解！
+                        </div>
+                        <p id="feedbackDetail" class="text-xs md:text-sm font-bold text-slate-700 mb-2.5 text-left bg-white p-2.5 rounded-xl border border-emerald-200 leading-snug whitespace-pre-line"></p>
+                        <button id="nextBtn" onclick="nextQuestion()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-2.5 rounded-xl text-sm shadow btn-push flex flex-col items-center justify-center gap-0.5">
+                            <span id="nextBtnLabel">次の問題へ (あと <span id="remainingQCount">19</span> 問) <i class="fa-solid fa-arrow-right"></i></span>
+                            <span class="text-[10px] font-normal text-emerald-100 opacity-90">※ キーボードの任意のキーを押しても進めます</span>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= 3. チャレンジ失敗（ゲームオーバー）画面 ================= -->
+        <div id="gameOverScreen" class="hidden bg-white rounded-3xl shadow-xl p-6 md:p-10 border-4 border-rose-200 max-w-2xl mx-auto w-full text-center">
+            <div class="inline-block bg-rose-100 text-rose-600 p-4 rounded-full text-4xl mb-3 shadow-inner">
+                💥
+            </div>
+            <h2 class="text-2xl md:text-3xl font-black text-slate-800">残念！チャレンジ失敗...</h2>
+            <p class="text-slate-500 font-bold mt-1 text-sm">一問でも間違えるとゲームオーバーです！</p>
+
+            <div class="my-6 bg-slate-50 border-2 border-rose-200 rounded-2xl p-5 text-left space-y-2.5">
+                <div class="text-xs font-bold text-rose-500 uppercase tracking-wider flex items-center gap-1">
+                    <i class="fa-solid fa-circle-xmark"></i> 間違えた問題 (第 <span id="failedQNum">1</span> 問)
+                </div>
+                <div class="text-xl font-black text-slate-800">
+                    正解： <span id="correctAnswerName" class="text-emerald-600">東シナ海</span>
+                </div>
+                <div class="text-sm font-bold text-slate-600">
+                    あなたの回答： <span id="userWrongAnswer" class="text-rose-600">日本海</span>
+                </div>
+                <div class="mt-3 pt-3 border-t border-slate-200 text-xs md:text-sm font-bold text-slate-600 leading-relaxed" id="failedTrivia">
+                    【解説】...
+                </div>
+            </div>
+
+            <!-- ボタン群 -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button onclick="startGame()" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-black py-3.5 rounded-xl shadow btn-push">
+                    <i class="fa-solid fa-rotate-right"></i> もう一度挑戦する
+                </button>
+                <button onclick="showHomeMenu()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-3.5 rounded-xl shadow btn-push">
+                    <i class="fa-solid fa-house"></i> メニューへ戻る
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= 4. 全問正解クリア画面 ================= -->
+        <div id="resultScreen" class="hidden bg-white rounded-3xl shadow-xl p-6 md:p-10 border-4 border-yellow-200 max-w-2xl mx-auto w-full text-center">
+            <div class="inline-block bg-yellow-100 text-yellow-800 p-4 rounded-full text-4xl mb-3 shadow-inner">
+                👑
+            </div>
+            <h2 class="text-2xl md:text-3xl font-black text-slate-800">完全制覇！おめでとうございます！</h2>
+            <p class="text-slate-500 font-bold mt-1 text-sm">全<span class="totalQNumDisplay">20</span>問ノーミスクリア達成！</p>
+
+            <!-- スコア表示カード -->
+            <div class="my-6 bg-gradient-to-r from-yellow-500 to-amber-600 text-white rounded-2xl p-6 shadow-lg">
+                <span class="text-xs font-bold opacity-90 uppercase tracking-widest block">PERFECT CLEAR!</span>
+                <div class="text-4xl md:text-5xl font-black mt-2">
+                    <span class="totalQNumDisplay">20</span> / <span class="totalQNumDisplay">20</span> <span class="text-xl">問正解</span>
+                </div>
+            </div>
+
+            <!-- 称賛メッセージ -->
+            <div class="bg-yellow-50 border border-yellow-200 rounded-2xl p-4 mb-6">
+                <h4 class="text-base md:text-lg font-black text-amber-900 mb-1">🌟 完璧な日本地理マスター！</h4>
+                <p id="resultComment" class="text-xs md:text-sm text-slate-600 font-bold leading-relaxed">素晴らしい地理知識です！日本の主な山脈・山地・河川・平野・海流・地形の位置と名前を完璧に把握できています！</p>
+            </div>
+
+            <!-- ボタン群 -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button onclick="startGame()" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-black py-3.5 rounded-xl shadow btn-push">
+                    <i class="fa-solid fa-rotate-right"></i> もう一度挑戦する
+                </button>
+                <button onclick="showHomeMenu()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-3.5 rounded-xl shadow btn-push">
+                    <i class="fa-solid fa-house"></i> メニューへ戻る
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ================= 5. 教師用パスワード認証モーダル ================= -->
+    <div id="teacherAuthModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl p-6 md:p-8 max-w-md w-full border-4 border-indigo-200 text-center">
+            <div class="w-14 h-14 bg-indigo-100 text-indigo-700 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-3 shadow-inner">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h3 class="text-xl font-black text-slate-800">教師用管理者メニュー</h3>
+            <p class="text-xs text-slate-500 font-bold mt-1 mb-6">出題設定を変更するにはパスワードを入力してください。</p>
+
+            <form onsubmit="handleTeacherAuth(event)" class="space-y-4">
+                <div>
+                    <input type="password" id="teacherPassInput" placeholder="パスワードを入力" autocomplete="off" class="w-full text-center text-2xl tracking-widest font-bold bg-slate-50 border-2 border-indigo-200 focus:border-indigo-600 focus:bg-white px-4 py-3 rounded-xl outline-none transition">
+                    <p id="authErrorMsg" class="hidden text-xs font-bold text-rose-500 mt-2"><i class="fa-solid fa-triangle-exclamation"></i> パスワードが違います</p>
+                </div>
+
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeTeacherAuthModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold py-3 rounded-xl btn-push text-sm">
+                        キャンセル
+                    </button>
+                    <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3 rounded-xl btn-push text-sm shadow">
+                        ログイン
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= 6. 教師用設定画面モーダル ================= -->
+    <div id="teacherConfigModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl p-6 md:p-8 max-w-3xl w-full border-4 border-indigo-200 max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center pb-4 border-b border-slate-200 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-600 text-white p-2.5 rounded-xl font-bold">
+                        <i class="fa-solid fa-sliders"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-black text-slate-800">出題管理設定 (教師用)</h3>
+                        <p class="text-xs text-slate-500 font-bold">出題数や優先指定する項目を設定できます</p>
+                    </div>
+                </div>
+                <button onclick="closeTeacherConfigModal()" class="text-slate-400 hover:text-slate-600 p-2 text-xl font-bold">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="overflow-y-auto flex-1 space-y-6 pr-1">
+                <!-- 設定1: 問題数の設定 -->
+                <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4">
+                    <label id="qCountLabel" class="block font-black text-slate-800 text-sm mb-1">
+                        <i class="fa-solid fa-list-ol text-indigo-600"></i> 出題数の変更 (1 〜 48 問)
+                    </label>
+                    <p class="text-xs text-slate-500 font-bold mb-3">1回のゲームでランダム出題する問題数を設定します。</p>
+                    <div class="flex items-center gap-4">
+                        <input type="range" id="qCountRange" min="1" max="48" value="20" oninput="updateQCountValue(this.value)" class="flex-1 accent-indigo-600 cursor-pointer h-2 bg-indigo-200 rounded-lg">
+                        <span class="bg-white border-2 border-indigo-200 font-black text-indigo-900 text-lg px-4 py-1.5 rounded-xl min-w-[80px] text-center">
+                            <span id="qCountValue">20</span> 問
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 設定2: 確定出題の指定 -->
+                <div>
+                    <div class="flex justify-between items-end mb-2">
+                        <div>
+                            <label class="font-black text-slate-800 text-sm block">
+                                <i class="fa-solid fa-thumbtack text-rose-500"></i> 必ず出題する項目（優先指定）
+                            </label>
+                            <p class="text-xs text-slate-500 font-bold">タップして選択した場所は、ゲーム開始時に優先的に必ず出題されます。</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs font-bold text-slate-600">指定数: <span id="priorityCountBadge" class="text-indigo-600 font-black">0</span> / <span id="maxPriorityDisplay">20</span></span>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 mb-3">
+                        <button onclick="selectAllPriorityItems()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg border btn-push">
+                            全選択
+                        </button>
+                        <button onclick="clearAllPriorityItems()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg border btn-push">
+                            全解除
+                        </button>
+                    </div>
+
+                    <!-- 選択ボタンリスト -->
+                    <div id="itemsSelectionGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 border border-slate-200 rounded-2xl p-3 bg-slate-50 max-h-64 overflow-y-auto">
+                        <!-- JSで動的にボタン生成 -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-200 mt-4 flex justify-end gap-2">
+                <button onclick="saveTeacherConfig()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-black px-6 py-3 rounded-xl shadow btn-push text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-check"></i> 設定を保存して適用
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 日本の主な地形 1〜48 マスターデータ（添付画像「おぼちり2026日本の地形【地図のみ】_1_4.jpg」座標 1000 x 1414 基準）
+        const japanLandformsData = [
+            {
+                id: 1, name: '東シナ', suffix: '(海)', fullName: '東シナ海（ひがししなかい）',
+                x: 45, y: 924,
+                aliases: ['東シナ', 'ひがししな', 'ヒガシシナ', '東シナ海', 'ひがししなかい', '東支那海'],
+                trivia: '「中国（China）の東」が名前の由来。水深200m未満の「大陸棚」が発達し、絶好の漁場。'
+            },
+            {
+                id: 2, name: '太平洋', suffix: '', fullName: '太平洋（たいへいよう）',
+                x: 668, y: 848,
+                aliases: ['太平洋', 'たいへいよう', 'タイヘイヨウ', '太平洋海'],
+                trivia: '世界で最も大きな大洋。地球表面の３分の１。世界最深クラスのマリアナ海溝など深い海溝が連なる。'
+            },
+            {
+                id: 3, name: '日本', suffix: '(海)', fullName: '日本海（にほんかい）',
+                x: 422, y: 518,
+                aliases: ['日本', 'にほん', 'にっぽん', '日本海', 'にほんかい', 'にっぽんかい'],
+                trivia: '冬の季節風がここから水分をたっぷり吸収し、日本海側にドカ雪を降らせる原因。'
+            },
+            {
+                id: 4, name: 'オホーツク', suffix: '(海)', fullName: 'オホーツク海',
+                x: 800, y: 112,
+                aliases: ['オホーツク', 'おほーつく', 'オホーツク海', 'おほーつくかい'],
+                trivia: '名前の由来はロシアの都市。冬になるとロシア側から流氷が押し寄せ、観光名所にもなる極寒の海。'
+            },
+            {
+                id: 5, name: '対馬', suffix: '(海流)', fullName: '対馬海流（つしまかいりゅう）',
+                x: 84, y: 726,
+                aliases: ['対馬', 'つしま', 'ツシマ', '対馬海流', 'つしまかいりゅう'],
+                trivia: '日本海を通る暖流。名前の由来は、長崎県の島の名前。日本海側の冬に大雪をもたらす水蒸気の供給源。'
+            },
+            {
+                id: 6, name: '黒潮', suffix: '(海流)', fullName: '黒潮（日本海流）',
+                x: 232, y: 1044,
+                aliases: ['黒潮', 'くろしお', 'クロシオ', '日本海流', 'にほんかいりゅう', '黒潮海流'],
+                trivia: '太平洋を通る暖流。透明度が高く黒っぽく見えるのが名前の由来で、カツオなどの回遊ルート。'
+            },
+            {
+                id: 7, name: 'リマン', suffix: '(海流)', fullName: 'リマン海流',
+                x: 484, y: 262,
+                aliases: ['リマン', 'りまん', 'リマン海流', 'りまんかいりゅう'],
+                trivia: '日本海を通る寒流。ロシア語で「アムール川の河口」を意味する。ニシンがよくとれる海域。'
+            },
+            {
+                id: 8, name: '親潮', suffix: '(海流)', fullName: '親潮（千島海流）',
+                x: 912, y: 332,
+                aliases: ['親潮', 'おやしお', 'オヤシオ', '千島', 'ちしま', '千島海流', 'ちしまかいりゅう', '親潮海流'],
+                trivia: '太平洋を通る栄養満点の寒流。東北沖で黒潮とぶつかり、プランクトン豊富な「潮目」を生み出す。'
+            },
+            {
+                id: 9, name: '有明', suffix: '(海)', fullName: '有明海（ありあけかい）',
+                x: 92, y: 786,
+                aliases: ['有明', 'ありあけ', 'アリアケ', '有明海', 'ありあけかい'],
+                trivia: '日本一干満の差が大きい内海。干潮時に広がる干潟では、ノリの養殖やムツゴロウ生息が特徴。'
+            },
+            {
+                id: 10, name: '雲仙岳', suffix: '', fullName: '雲仙岳（うんぜんだけ）',
+                x: 74, y: 894,
+                aliases: ['雲仙岳', 'うんぜんだけ', 'ウンゼンダケ', '雲仙', 'うんぜん', '普賢岳', 'ふげんだけ', '雲仙普賢岳'],
+                trivia: '1990年代の噴火で発生した火砕流が教科書でも超有名な防災の教訓地。マグマの粘り気が非常に強いことで有名。'
+            },
+            {
+                id: 11, name: '筑紫', suffix: '(平野)', fullName: '筑紫平野（つくしへいや）',
+                x: 174, y: 828,
+                aliases: ['筑紫', 'つくし', 'ツクシ', '筑紫平野', 'つくしへいや'],
+                trivia: '九州最大の平野。米と小麦の二毛作、いちごの生産がさかん。読み方は古代北部九州を表す言い方。'
+            },
+            {
+                id: 12, name: '筑後', suffix: '(川)', fullName: '筑後川（ちくごがわ）',
+                x: 162, y: 850,
+                aliases: ['筑後', 'ちくご', 'チクゴ', '筑後川', 'ちくごがわ'],
+                trivia: '日本三大暴れ川「筑紫次郎」という別名。福岡県と佐賀県の県境にもなる。平野に肥沃な土砂を運ぶ。'
+            },
+            {
+                id: 13, name: '阿蘇山', suffix: '', fullName: '阿蘇山（あそさん）',
+                x: 212, y: 896,
+                aliases: ['阿蘇山', 'あそさん', 'アソサン', '阿蘇', 'あそ'],
+                trivia: '熊本県にある世界最大級の「カルデラ」を持つ活火山。広大な草原「草千里」ではあか牛の放牧もさかん。'
+            },
+            {
+                id: 14, name: '宮崎', suffix: '(平野)', fullName: '宮崎平野',
+                x: 208, y: 944,
+                aliases: ['宮崎', 'みやざき', 'ミヤザキ', '宮崎平野', 'みやざきへいや'],
+                trivia: '暖流・黒潮と日照時間の長さを生かしたピーマンやきゅうりの「促成栽培」が看板産業。'
+            },
+            {
+                id: 15, name: '九州', suffix: '(山地)', fullName: '九州山地',
+                x: 74, y: 960,
+                aliases: ['九州', 'きゅうしゅう', 'キュウシュウ', '九州山地', 'きゅうしゅうさんち'],
+                trivia: '周辺では温泉がわき、地熱発電がさかんに行われている。九州地方の気候を分ける境界線。'
+            },
+            {
+                id: 16, name: '桜島', suffix: '', fullName: '桜島（御岳）',
+                x: 176, y: 980,
+                aliases: ['桜島', 'さくらじま', 'サクラジマ', '御岳', 'おんたけ', '桜島御岳'],
+                trivia: '鹿児島のシンボルである火山。常に噴火を続け、鹿児島市内には日常的に火山灰が降る。'
+            },
+            {
+                id: 17, name: '中国', suffix: '(山地)', fullName: '中国山地',
+                x: 242, y: 726,
+                aliases: ['中国', 'ちゅうごく', 'チュウゴク', '中国山地', 'ちゅうごくさんち'],
+                trivia: '冬の季節風をブロックし、中国地方を山陰（雪多め）と山陽（晴れ多め）の気候をクッキリ分断。'
+            },
+            {
+                id: 18, name: '讃岐', suffix: '(平野)', fullName: '讃岐平野（さぬきへいや）',
+                x: 298, y: 746,
+                aliases: ['讃岐', 'さぬき', 'サヌキ', '讃岐平野', 'さぬきへいや'],
+                trivia: '水不足を乗り切るため、日本一の密度を誇る「ため池」と香川用水で稲作やうどん文化を死守。'
+            },
+            {
+                id: 19, name: '瀬戸内海', suffix: '', fullName: '瀬戸内海（せとないかい）',
+                x: 234, y: 816,
+                aliases: ['瀬戸内海', 'せとないかい', 'セトナイカイ', '瀬戸内', 'せとうち'],
+                trivia: '日本最大の内海で、大小700以上の島が浮かぶ。波が穏やかで、カキやハマチの養殖、製塩業が発達。'
+            },
+            {
+                id: 20, name: '四国', suffix: '(山地)', fullName: '四国山地',
+                x: 282, y: 826,
+                aliases: ['四国', 'しこく', 'シコク', '四国山地', 'しこくさんち'],
+                trivia: '夏の湿った南東季節風がぶつかる南側（高知など）に日本屈指の大雨を降らせる壁。'
+            },
+            {
+                id: 21, name: '吉野', suffix: '(川)', fullName: '吉野川（よしのがわ）',
+                x: 334, y: 794,
+                aliases: ['吉野', 'よしの', 'ヨシノ', '吉野川', 'よしのがわ'],
+                trivia: '日本三大暴れ川「四国三郎」。上流に早明浦ダムが築かれ、「四国のいのち」として讃岐平野へも水を供給。'
+            },
+            {
+                id: 22, name: '大阪', suffix: '(平野)', fullName: '大阪平野',
+                x: 356, y: 730,
+                aliases: ['大阪', 'おおさか', 'オオサカ', '大阪平野', 'おおさかへいや'],
+                trivia: '古くから「天下の台所」として栄え、現在は阪神工業地帯の中心地。大都市が広がる。'
+            },
+            {
+                id: 23, name: '淀', suffix: '(川)', fullName: '淀川（よどがわ）',
+                x: 356, y: 750,
+                aliases: ['淀', 'よど', 'ヨド', '淀川', 'よどがわ'],
+                trivia: '琵琶湖から唯一流れ出し、京都・大阪を通って大阪湾へ注ぐ大河。昔は京都と大阪を結んだ海運ルート。'
+            },
+            {
+                id: 24, name: '若狭', suffix: '(湾)', fullName: '若狭湾（わかさわん）',
+                x: 374, y: 682,
+                aliases: ['若狭', 'わかさ', 'ワカサ', '若狭湾', 'わかさわん'],
+                trivia: 'ギザギザの海岸線「リアス海岸」が発達した湾。波が穏やかで水深が深く、フグなどの養殖や原子力発電所が立地。'
+            },
+            {
+                id: 25, name: '琵琶', suffix: '(湖)', fullName: '琵琶湖（びわこ）',
+                x: 428, y: 712,
+                aliases: ['琵琶', 'びわ', 'ビワ', '琵琶湖', 'びわこ'],
+                trivia: '滋賀県の約6分の1を占める日本最大の面積・貯水量を誇る湖。約1450万人の飲み水を支える「近畿の水がめ」。'
+            },
+            {
+                id: 26, name: '紀伊', suffix: '(山地)', fullName: '紀伊山地',
+                x: 404, y: 816,
+                aliases: ['紀伊', 'きい', 'キイ', '紀伊山地', 'きいさんち'],
+                trivia: '古代より聖なる山として信仰を集め、山と寺院一帯が世界文化遺産。台風の通り道でもある日本有数の多雨地帯。'
+            },
+            {
+                id: 27, name: '濃尾', suffix: '(平野)', fullName: '濃尾平野（のうびへいや）',
+                x: 474, y: 794,
+                aliases: ['濃尾', 'のうび', 'ノウビ', '濃尾平野', 'のうびへいや'],
+                trivia: '名古屋市周辺の「美濃（みの）」（現在の岐阜県）、「尾張（おわり）」（現在の愛知県）をまたぐ平野。'
+            },
+            {
+                id: 28, name: '木曽', suffix: '(川・山脈)', fullName: '木曽川・木曽山脈',
+                x: 492, y: 580,
+                aliases: ['木曽', 'きそ', 'キソ', '木曽川', 'きそがわ', '木曽山脈', 'きそさんみゃく', '木曽川・木曽山脈', '中央アルプス'],
+                trivia: '河川は、揖斐（いび）川、長良（ながら）川とともに流れる。山脈は「日本アルプス」のうち「中央アルプス」。'
+            },
+            {
+                id: 29, name: '飛驒', suffix: '(山脈)', fullName: '飛驒山脈（ひださんみゃく）',
+                x: 444, y: 646,
+                aliases: ['飛驒', '飛騨', 'ひだ', 'ヒダ', '飛驒山脈', '飛騨山脈', 'ひださんみゃく', '北アルプス'],
+                trivia: '「日本アルプス」のうち「北アルプス」。冬の季節風がぶつかり、日本海側に豪雪をもたらす巨大な壁。'
+            },
+            {
+                id: 30, name: '赤石', suffix: '(山脈)', fullName: '赤石山脈（あかいしさんみゃく）',
+                x: 504, y: 758,
+                aliases: ['赤石', 'あかいし', 'アカイシ', '赤石山脈', 'あかいしさんみゃく', '南アルプス'],
+                trivia: '「日本アルプス」のうち「南アルプス」。3000m級の峰々が連なり、豊富な雪解け水が大井川や天竜川の源流。'
+            },
+            {
+                id: 31, name: '富士山', suffix: '', fullName: '富士山（ふじさん）',
+                x: 548, y: 796,
+                aliases: ['富士山', 'ふじさん', 'フジサン', '富士', 'ふじ'],
+                trivia: '標高3776mの日本最高峰の成層火山。美しい円錐形の姿で世界文化遺産にも登録された日本のシンボル。'
+            },
+            {
+                id: 32, name: 'フォッサマグナ', suffix: '', fullName: 'フォッサマグナ（大地溝帯）',
+                x: 626, y: 786,
+                aliases: ['フォッサマグナ', 'ふぉっさまぐな', '大地溝帯', 'だいちこうたい', 'フォッサ・マグナ'],
+                trivia: '「大きな溝」を意味する。これを境に、西は山脈が東西方向にのび、東は山脈が南北方向にのびる。'
+            },
+            {
+                id: 33, name: '甲府', suffix: '(盆地)', fullName: '甲府盆地（こうふぼんち）',
+                x: 586, y: 628,
+                aliases: ['甲府', 'こうふ', 'コウフ', '甲府盆地', 'こうふぼんち'],
+                trivia: '夏は暑く冬は寒い典型的な盆地の気候。水はけのよい扇状地を生かしたぶどうやももの栽培が日本トップクラス。'
+            },
+            {
+                id: 34, name: '関東', suffix: '(山地・平野)', fullName: '関東山地・関東平野',
+                x: 678, y: 688,
+                aliases: ['関東', 'かんとう', 'カントウ', '関東平野', 'かんとうへいや', '関東山地', 'かんとうさんち', '関東山地・関東平野'],
+                trivia: '日本最大の平野。火山灰が積もった赤土の関東ロームと、河川沿いの低地が広がる。近郊農業による野菜の栽培。'
+            },
+            {
+                id: 35, name: '利根', suffix: '(川)', fullName: '利根川（とねがわ）',
+                x: 672, y: 708,
+                aliases: ['利根', 'とね', 'トネ', '利根川', 'とねがわ'],
+                trivia: '流域面積１位、川の長さは２位。江戸時代まで東京湾に流れていたが、現在は千葉県銚子で太平洋に流れ出る。'
+            },
+            {
+                id: 36, name: '越後', suffix: '(山脈・平野)', fullName: '越後山脈・越後平野',
+                x: 518, y: 530,
+                aliases: ['越後', 'えちご', 'エチゴ', '越後平野', 'えちごへいや', '越後山脈', 'えちごさんみゃく', '越後山脈・越後平野'],
+                trivia: '山脈は、冬の季節風をブロックし、豪雪地帯を生む。平野は、豊富な雪解け水を生かした広大な水田が広がる。'
+            },
+            {
+                id: 37, name: '信濃', suffix: '(川)', fullName: '信濃川（しなのがわ）',
+                x: 518, y: 550,
+                aliases: ['信濃', 'しなの', 'シナノ', '信濃川', 'しなのがわ', '千曲川', 'ちくまがわ'],
+                trivia: '日本で一番長い川。名前の由来は、昔の長野県を表す国名。長野県では「千曲（ちくま）川」と呼ぶ。'
+            },
+            {
+                id: 38, name: '庄内', suffix: '(平野)', fullName: '庄内平野（しょうないへいや）',
+                x: 560, y: 452,
+                aliases: ['庄内', 'しょうない', 'ショウナイ', '庄内平野', 'しょうないへいや'],
+                trivia: '日本屈指の米どころ。冬の季節風を防ぐ防風林や、川が運んだ肥沃な土砂に支えられた稲作単作地帯。'
+            },
+            {
+                id: 39, name: '最上', suffix: '(川)', fullName: '最上川（もがみがわ）',
+                x: 560, y: 472,
+                aliases: ['最上', 'もがみ', 'モガミ', '最上川', 'もがみがわ'],
+                trivia: '日本三大急流のひとつ。かつては米や特産品の紅花（べにばな）を運ぶ水運の大動脈として大活躍。'
+            },
+            {
+                id: 40, name: '奥羽', suffix: '(山脈)', fullName: '奥羽山脈（おううさんみゃく）',
+                x: 544, y: 402,
+                aliases: ['奥羽', 'おうう', 'オウウ', '奥羽山脈', 'おううさんみゃく'],
+                trivia: '「東北地方の背骨」と呼ばれる。東は太平洋側の気候、西は日本海側の気候に分かれる。'
+            },
+            {
+                id: 41, name: '北上', suffix: '(川)', fullName: '北上川（きたかみがわ）',
+                x: 682, y: 526,
+                aliases: ['北上', 'きたかみ', 'キタカミ', '北上川', 'きたかみがわ'],
+                trivia: '東北地方最大の川。鎌倉時代に「日高見（ひだかみ）川」と呼ばれたものが変化したとされる。'
+            },
+            {
+                id: 42, name: '三陸', suffix: '(海岸)', fullName: '三陸海岸（さんりくかいがん）',
+                x: 704, y: 462,
+                aliases: ['三陸', 'さんりく', 'サンリク', '三陸海岸', 'さんりくかいがん'],
+                trivia: 'ギザギザのリアス海岸。この地域の旧国名「陸奥国・陸中国・陸前国」が由来。東日本大震災で津波の被害を受ける。'
+            },
+            {
+                id: 43, name: '津軽', suffix: '(海峡・平野)', fullName: '津軽海峡・津軽平野',
+                x: 582, y: 356,
+                aliases: ['津軽', 'つがる', 'ツガル', '津軽海峡', 'つがるかいきょう', '津軽平野', 'つがるへいや', '津軽海峡・津軽平野'],
+                trivia: '海底の下を貫く世界最長クラスの「青函トンネル」で本州と北海道が新幹線で直結。平野は、りんごの一大産地。'
+            },
+            {
+                id: 44, name: '石狩', suffix: '(平野・川)', fullName: '石狩平野・石狩川',
+                x: 622, y: 210,
+                aliases: ['石狩', 'いしかり', 'イシカリ', '石狩平野', 'いしかりへいや', '石狩川', 'いしかりがわ', '石狩平野・石狩川'],
+                trivia: '日本で２番目に広い平野。農業に向かない泥炭地を土地改良（客土）によって稲作地帯へ。'
+            },
+            {
+                id: 45, name: '日高', suffix: '(山脈)', fullName: '日高山脈（ひだかさんみゃく）',
+                x: 694, y: 284,
+                aliases: ['日高', 'ひだか', 'ヒダカ', '日高山脈', 'ひだかさんみゃく'],
+                trivia: '北海道を東西に分ける山脈。氷河によってけずられてできた地形がみられる。'
+            },
+            {
+                id: 46, name: '北見', suffix: '(山地)', fullName: '北見山地（きたみさんち）',
+                x: 724, y: 124,
+                aliases: ['北見', 'きたみ', 'キタミ', '北見山地', 'きたみさんち'],
+                trivia: 'オホーツク海側と日本海側を分け、林業や畑作が営まれるエリア。'
+            },
+            {
+                id: 47, name: '十勝', suffix: '(平野・川)', fullName: '十勝平野・十勝川',
+                x: 786, y: 266,
+                aliases: ['十勝', 'とかち', 'トカチ', '十勝平野', 'とかちへいや', '十勝川', 'とかちがわ', '十勝平野・十勝川'],
+                trivia: '日本で３番目に広い平野。畑作がさかんで、じゃがいも・てんさい・小麦・豆類の「輪作」を展開。'
+            },
+            {
+                id: 48, name: '根釧', suffix: '(台地)', fullName: '根釧台地（こんせんだいち）',
+                x: 784, y: 190,
+                aliases: ['根釧', 'こんせん', 'コンセン', '根釧台地', 'こんせんだいち'],
+                trivia: '夏に冷たい濃霧が発生して稲作はNG。冷涼な気候を逆手に取った大規模な酪農（生乳生産）の聖地。'
+            }
+        ];
+
+        let gameQuestions = [];
+        let currentQIndex = 0;
+        let score = 0;
+        let soundEnabled = true;
+        let isAnswered = false;
+        let recognition = null;
+        let isRecognizing = false;
+        let inputMode = 'typing';
+
+        // デフォルト20問出題
+        let customQuestionCount = 20;
+        let priorityItemIds = new Set();
+
+        let d3Svg, gMapContent, gImageLayer;
+        let zoom2D;
+
+        function getActiveDataset() {
+            return japanLandformsData;
+        }
+
+        function getMaxAvailableCount() {
+            return japanLandformsData.length; // 48問
+        }
+
+        // Web Audio API による効果音生成
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                ensureAudioContext();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+
+                if (type === 'correct') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(660, now);
+                    osc.frequency.setValueAtTime(880, now + 0.12);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.setValueAtTime(90, now + 0.2);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                } else if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                }
+            } catch (e) {
+                console.log("Audio play error:", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            if (icon) {
+                icon.className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+            }
+        }
+
+        // Web Speech API による音声入力機能
+        const SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        function initSpeechRecognition() {
+            if (!SpeechRecognitionClass) {
+                const voiceBtn = document.getElementById('voiceBtn');
+                if (voiceBtn) {
+                    voiceBtn.disabled = true;
+                    voiceBtn.classList.add('opacity-60', 'cursor-not-allowed');
+                    const statusText = document.getElementById('voiceStatusText');
+                    if (statusText) {
+                        statusText.innerText = '※お使いのブラウザは音声入力非対応です';
+                    }
+                }
+            }
+        }
+
+        function toggleVoiceRecognition() {
+            playSound('click');
+            if (!SpeechRecognitionClass) return;
+
+            if (isRecognizing) {
+                inputMode = 'typing';
+                if (recognition) {
+                    try { recognition.stop(); } catch (e) {}
+                }
+                stopVoiceRecognition();
+                return;
+            }
+
+            inputMode = 'voice';
+            startVoiceListening();
+        }
+
+        function startVoiceListening() {
+            if (!SpeechRecognitionClass || isAnswered) return;
+
+            try {
+                if (recognition) {
+                    try { recognition.abort(); } catch (e) {}
+                }
+
+                recognition = new SpeechRecognitionClass();
+                recognition.lang = 'ja-JP';
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.maxAlternatives = 1;
+
+                recognition.onstart = () => {
+                    isRecognizing = true;
+                    const voiceBtn = document.getElementById('voiceBtn');
+                    const voiceStatusText = document.getElementById('voiceStatusText');
+                    if (voiceBtn) {
+                        voiceBtn.className = 'w-full bg-rose-50 border-2 border-rose-500 text-rose-700 font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 animate-pulse shadow text-xs md:text-sm';
+                    }
+                    if (voiceStatusText) {
+                        voiceStatusText.innerText = '音声聞き取り中...（地形名を話してください）';
+                    }
+                };
+
+                recognition.onresult = (event) => {
+                    if (event.results && event.results[0] && event.results[0][0]) {
+                        let text = event.results[0][0].transcript || '';
+                        text = text.replace(/[。、！？\.\,\s]/g, '');
+                        text = text.replace(/(です|でした|だよ|だ)$/, '');
+
+                        const inputEl = document.getElementById('answerInput');
+                        if (inputEl) {
+                            inputEl.value = text;
+                        }
+                        stopVoiceRecognition();
+                        checkAnswer();
+                    }
+                };
+
+                recognition.onerror = (event) => {
+                    console.warn("Speech recognition error:", event.error);
+                    stopVoiceRecognition();
+                    const voiceStatusText = document.getElementById('voiceStatusText');
+                    if (!voiceStatusText) return;
+
+                    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                        voiceStatusText.innerText = '⚠️ マイク許可が必要です（キーボード入力推奨）';
+                        inputMode = 'typing';
+                    } else if (event.error === 'no-speech') {
+                        voiceStatusText.innerText = '声が聞き取れませんでした（タップして再開）';
+                    } else if (event.error === 'network') {
+                        voiceStatusText.innerText = 'ネットワーク接続を確認してください';
+                        inputMode = 'typing';
+                    } else {
+                        voiceStatusText.innerText = '音声認識できませんでした（再試行してください）';
+                    }
+
+                    setTimeout(() => {
+                        if (!isRecognizing && voiceStatusText) {
+                            voiceStatusText.innerText = inputMode === 'voice' 
+                                ? '音声入力モード待機中（タップして再開）' 
+                                : '音声で答える（マイク起動）';
+                        }
+                    }, 4000);
+                };
+
+                recognition.onend = () => {
+                    stopVoiceRecognition();
+                };
+
+                recognition.start();
+            } catch (err) {
+                console.error("Speech recognition start failed:", err);
+                stopVoiceRecognition();
+                const voiceStatusText = document.getElementById('voiceStatusText');
+                if (voiceStatusText) {
+                    voiceStatusText.innerText = 'マイク起動に失敗しました（キーボードをお使いください）';
+                }
+            }
+        }
+
+        function stopVoiceRecognition() {
+            isRecognizing = false;
+            const btn = document.getElementById('voiceBtn');
+            const voiceStatusText = document.getElementById('voiceStatusText');
+            if (btn) {
+                btn.className = 'w-full bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border-2 border-slate-200 hover:border-emerald-400 font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 shadow-sm text-xs md:text-sm';
+            }
+            if (voiceStatusText && voiceStatusText.innerText.includes('聞き取り中')) {
+                voiceStatusText.innerText = inputMode === 'voice'
+                    ? '音声入力モード（タップで手動起動）'
+                    : '音声で答える（マイク起動）';
+            }
+        }
+
+        // GitHub Pages公開時は同階層の map.jpg / map.png を最優先で読み込み、そのまま画像表示する
+        async function initD3Map() {
+            if (typeof d3 === 'undefined') {
+                const overlayText = document.getElementById('mapLoadingText');
+                if (overlayText) {
+                    overlayText.innerHTML = '⚠️ 描画ライブラリの読み込みに失敗しました。<br><button onclick="location.reload()" class="mt-2 bg-indigo-600 text-white text-xs px-3 py-1.5 rounded-lg font-bold">再読み込み</button>';
+                }
+                return;
+            }
+
+            const svgEl = d3.select("#d3MapSvg");
+            d3Svg = svgEl;
+
+            svgEl.attr("viewBox", "0 0 1000 1414");
+            svgEl.attr("preserveAspectRatio", "xMidYMid meet");
+            svgEl.style("background-color", "#ffffff");
+
+            gMapContent = svgEl.append("g").attr("class", "map-content");
+            gImageLayer = gMapContent.append("g").attr("class", "map-image-layer");
+
+            zoom2D = d3.zoom()
+                .scaleExtent([0.85, 7])
+                .on("zoom", (event) => {
+                    gMapContent.attr("transform", event.transform);
+                });
+
+            svgEl.call(zoom2D);
+
+            // 1. 同階層に置かれた実画像・PDFファイルの自動読み込み（GitHub Pages公開時）
+            const candidateFiles = [
+                'map.jpg',
+                'map.png',
+                'map.pdf',
+                'おぼちり2026日本の地形【地図のみ】_1_4.jpg',
+                'おぼちり2026日本の地形【地図のみ】_1_3.jpg',
+                'おぼちり2026日本の地形【地図のみ】_1_2.jpg',
+                'おぼちり2026日本の地形【地図のみ】_1.jpg',
+                'おぼちり2026日本の地形【地図のみ】.jpg',
+                'おぼちり2026日本の地形【地図のみ】.png',
+                'おぼちり2026日本の地形【地図のみ】_2.pdf',
+                'おぼちり2026日本の地形【地図のみ】.pdf'
+            ];
+
+            let loaded = false;
+            for (const fileName of candidateFiles) {
+                try {
+                    const res = await fetch(encodeURI(fileName));
+                    if (res.ok) {
+                        if (fileName.toLowerCase().endsWith('.pdf')) {
+                            const buf = await res.arrayBuffer();
+                            const dataUrl = await renderPdfFirstPageToDataUrl(buf);
+                            setMapBackgroundImage(dataUrl);
+                        } else {
+                            setMapBackgroundImage(encodeURI(fileName));
+                        }
+                        loaded = true;
+                        break;
+                    }
+                } catch (e) {
+                    // 次候補を確認
+                }
+            }
+
+            // 2. ローカル保存画像（手動アップロード時）の確認
+            if (!loaded) {
+                try {
+                    const savedMap = localStorage.getItem('obochiri_japan_map_data');
+                    if (savedMap) {
+                        setMapBackgroundImage(savedMap);
+                        loaded = true;
+                    }
+                } catch (e) {}
+            }
+
+            // 3. 外部ファイルが未配置のプレビュー環境用内蔵マップ
+            if (!loaded) {
+                const fallbackDataUrl = await generateEmbeddedJapanMapDataUrl();
+                setMapBackgroundImage(fallbackDataUrl);
+            }
+            hideMapLoading();
+        }
+
+        // 外部ファイル未配置時用の内蔵日本地形図（正確な縦横比投影）
+        async function generateEmbeddedJapanMapDataUrl() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1000;
+            canvas.height = 1414;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 1000, 1414);
+
+            let japanPolygons = null;
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 3500);
+                const res = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json', { signal: controller.signal });
+                clearTimeout(timer);
+                if (res.ok) {
+                    const topo = await res.json();
+                    const geom = topo.objects.countries.geometries.find(g => String(g.id) === '392');
+                    if (geom) {
+                        japanPolygons = extractTopoPolygons(topo, geom);
+                    }
+                }
+            } catch (e) {}
+
+            const projX = (lon) => 104 + (lon - 129.72) * 38.2;
+            const projY = (lat) => 872 - (lat - 33.16) * 61.5;
+
+            ctx.save();
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.25;
+
+            if (japanPolygons && japanPolygons.length > 0) {
+                japanPolygons.forEach(ring => {
+                    const firstY = projY(ring[0][1]);
+                    if (firstY > 1080) return;
+
+                    ctx.beginPath();
+                    ring.forEach((pt, idx) => {
+                        const x = projX(pt[0]);
+                        const y = projY(pt[1]);
+                        if (idx === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    });
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                });
+            }
+            ctx.restore();
+
+            const pt = (lon, lat) => [projX(lon), projY(lat)];
+
+            // スケールバー
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(310, 114);
+            ctx.lineTo(310, 120);
+            ctx.lineTo(396, 120);
+            ctx.lineTo(396, 114);
+            ctx.stroke();
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '700 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('0', 310, 110);
+            ctx.fillText('200km', 396, 110);
+
+            // フォッサマグナ
+            const [fm1x, fm1y] = pt(137.85, 37.04);
+            const [fm2x, fm2y] = pt(138.45, 37.15);
+            const [fm3x, fm3y] = pt(139.15, 35.25);
+            const [fm4x, fm4y] = pt(138.38, 34.98);
+            ctx.save();
+            ctx.fillStyle = 'rgba(244, 114, 182, 0.32)';
+            ctx.beginPath();
+            ctx.moveTo(fm1x, fm1y);
+            ctx.lineTo(fm2x, fm2y);
+            ctx.lineTo(fm3x, fm3y);
+            ctx.lineTo(fm4x, fm4y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // 水色楕円
+            const drawGeoEllipse = (lon, lat, rx, ry, rot, fill) => {
+                const [cx, cy] = pt(lon, lat);
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(rot);
+                ctx.fillStyle = fill;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            };
+            const seaFill = 'rgba(56, 189, 248, 0.72)';
+            drawGeoEllipse(130.35, 33.00, 6, 13, 0, seaFill);
+            drawGeoEllipse(133.20, 34.25, 52, 10, -0.25, seaFill);
+            drawGeoEllipse(135.75, 35.60, 13, 7, -0.35, seaFill);
+            drawGeoEllipse(136.10, 35.25, 8, 17, 0.35, seaFill);
+            drawGeoEllipse(140.70, 41.45, 20, 7, -0.45, seaFill);
+
+            // 平野・盆地・台地
+            const plainFill = 'rgba(132, 204, 22, 0.48)';
+            drawGeoEllipse(130.50, 33.28, 10, 11, 0, plainFill);
+            drawGeoEllipse(131.42, 31.95, 8, 13, 0, plainFill);
+            drawGeoEllipse(134.00, 34.25, 10, 8, 0, plainFill);
+            drawGeoEllipse(135.52, 34.68, 9, 11, 0, plainFill);
+            drawGeoEllipse(136.85, 35.18, 10, 13, 0, plainFill);
+            drawGeoEllipse(138.57, 35.65, 7, 8, 0, plainFill);
+            drawGeoEllipse(139.85, 36.05, 30, 32, 0, plainFill);
+            drawGeoEllipse(139.02, 37.82, 9, 16, 0.3, plainFill);
+            drawGeoEllipse(139.85, 38.85, 7, 12, 0, plainFill);
+            drawGeoEllipse(140.48, 40.75, 8, 10, 0, plainFill);
+            drawGeoEllipse(141.65, 43.05, 19, 15, -0.7, plainFill);
+            drawGeoEllipse(143.25, 42.90, 12, 17, -0.4, plainFill);
+            drawGeoEllipse(144.65, 43.35, 17, 13, -0.1, plainFill);
+
+            // 山脈・山地
+            const drawGeoBand = (lon1, lat1, lon2, lat2) => {
+                const [x1, y1] = pt(lon1, lat1);
+                const [x2, y2] = pt(lon2, lat2);
+                ctx.save();
+                ctx.strokeStyle = '#eab308';
+                ctx.lineWidth = 7.5;
+                ctx.lineCap = 'butt';
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+                ctx.strokeStyle = '#a16207';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+                ctx.restore();
+            };
+            drawGeoBand(131.15, 32.65, 130.65, 32.00);
+            drawGeoBand(132.20, 34.80, 134.35, 35.15);
+            drawGeoBand(132.85, 33.75, 134.35, 33.95);
+            drawGeoBand(135.55, 33.85, 136.45, 34.25);
+            drawGeoBand(137.65, 36.65, 137.30, 35.80);
+            drawGeoBand(137.85, 35.85, 137.60, 35.30);
+            drawGeoBand(138.20, 35.75, 138.05, 35.05);
+            drawGeoBand(138.95, 36.15, 139.20, 35.55);
+            drawGeoBand(138.85, 37.25, 140.05, 38.05);
+            drawGeoBand(140.85, 40.35, 140.25, 37.85);
+            drawGeoBand(142.65, 43.35, 143.05, 42.20);
+            drawGeoBand(142.25, 44.85, 143.15, 43.80);
+
+            // 河川
+            const drawGeoRiver = (geoPts) => {
+                ctx.save();
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 2.4;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                geoPts.forEach((gp, i) => {
+                    const [x, y] = pt(gp[0], gp[1]);
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+                ctx.restore();
+            };
+            drawGeoRiver([[131.05, 33.25], [130.65, 33.32], [130.35, 33.15]]);
+            drawGeoRiver([[133.40, 33.80], [133.95, 34.05], [134.58, 34.08]]);
+            drawGeoRiver([[135.92, 34.98], [135.68, 34.82], [135.42, 34.68]]);
+            drawGeoRiver([[137.45, 35.65], [136.95, 35.35], [136.73, 35.02]]);
+            drawGeoRiver([[139.05, 36.65], [139.85, 36.20], [140.85, 35.74]]);
+            drawGeoRiver([[139.07, 37.95], [138.75, 37.45], [138.35, 36.85], [138.15, 36.55]]);
+            drawGeoRiver([[139.82, 38.92], [140.15, 38.75], [140.15, 38.25]]);
+            drawGeoRiver([[141.15, 39.85], [141.15, 39.05], [141.25, 38.42], [141.45, 38.45]]);
+            drawGeoRiver([[142.35, 43.75], [141.85, 43.35], [141.45, 43.12], [141.35, 43.25]]);
+            drawGeoRiver([[142.95, 43.45], [143.25, 42.95], [143.68, 42.68]]);
+
+            // 火山
+            const drawGeoVolcano = (lon, lat) => {
+                const [vx, vy] = pt(lon, lat);
+                ctx.save();
+                ctx.fillStyle = '#dc2626';
+                ctx.beginPath();
+                ctx.moveTo(vx, vy - 7);
+                ctx.lineTo(vx - 6, vy + 5);
+                ctx.lineTo(vx + 6, vy + 5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            };
+            drawGeoVolcano(130.29, 32.76);
+            drawGeoVolcano(131.10, 32.88);
+            drawGeoVolcano(130.65, 31.59);
+            drawGeoVolcano(138.73, 35.36);
+
+            // 海流
+            const drawCurrentArrow = (lon1, lat1, lon2, lat2) => {
+                const [x1, y1] = pt(lon1, lat1);
+                const [x2, y2] = pt(lon2, lat2);
+                ctx.save();
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 4.0;
+                ctx.setLineDash([16, 7, 3, 7]);
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+
+                const angle = Math.atan2(y2 - y1, x2 - x1);
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#2563eb';
+                ctx.beginPath();
+                ctx.moveTo(x2, y2);
+                ctx.lineTo(x2 - 13 * Math.cos(angle - 0.45), y2 - 13 * Math.sin(angle - 0.45));
+                ctx.lineTo(x2 - 13 * Math.cos(angle + 0.45), y2 - 13 * Math.sin(angle + 0.45));
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            };
+            drawCurrentArrow(129.2, 34.2, 135.8, 37.5);
+            drawCurrentArrow(130.8, 30.2, 140.8, 33.6);
+            drawCurrentArrow(140.2, 44.2, 138.0, 39.8);
+            drawCurrentArrow(146.5, 42.8, 144.2, 38.4);
+
+            // 水色ボックスラベル
+            const drawSeaBox = (lon, lat, label) => {
+                const [bx, by] = pt(lon, lat);
+                ctx.save();
+                ctx.fillStyle = '#7dd3fc';
+                ctx.fillRect(bx - 34, by - 13, 68, 26);
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '800 14px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, bx, by);
+                ctx.restore();
+            };
+            drawSeaBox(128.4, 32.0, '1 海');
+            drawSeaBox(141.6, 33.4, '2 海');
+            drawSeaBox(136.4, 38.4, '3 海');
+            drawSeaBox(144.8, 45.2, '4 海');
+            drawSeaBox(130.4, 35.4, '5 海流');
+            drawSeaBox(133.2, 30.2, '6 海流');
+            drawSeaBox(138.2, 42.8, '7 海流');
+            drawSeaBox(147.2, 41.2, '8 海流');
+
+            // 番号テキスト
+            const drawGeoLabel = (text, lon, lat, targetLon, targetLat) => {
+                const [tx, ty] = pt(lon, lat);
+                if (targetLon !== undefined && targetLat !== undefined) {
+                    const [ax, ay] = pt(targetLon, targetLat);
+                    ctx.save();
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 1.1;
+                    ctx.beginPath();
+                    ctx.moveTo(tx, ty);
+                    ctx.lineTo(ax, ay);
+                    ctx.stroke();
+                    const ang = Math.atan2(ay - ty, ax - tx);
+                    ctx.fillStyle = '#1e293b';
+                    ctx.beginPath();
+                    ctx.moveTo(ax, ay);
+                    ctx.lineTo(ax - 7 * Math.cos(ang - 0.4), ay - 7 * Math.sin(ang - 0.4));
+                    ctx.lineTo(ax - 7 * Math.cos(ang + 0.4), ay - 7 * Math.sin(ang + 0.4));
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                }
+                ctx.save();
+                ctx.font = '700 13.5px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.lineWidth = 3.2;
+                ctx.strokeStyle = '#ffffff';
+                ctx.strokeText(text, tx, ty);
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(text, tx, ty);
+                ctx.restore();
+            };
+
+            drawGeoLabel('9 海', 129.8, 34.1, 130.35, 33.05);
+            drawGeoLabel('10 山', 129.2, 32.5, 130.20, 32.76);
+            drawGeoLabel('11 平野', 131.5, 33.8, 130.55, 33.30);
+            drawGeoLabel('12 川', 131.5, 33.48);
+            drawGeoLabel('13 山', 132.3, 32.4, 131.18, 32.88);
+            drawGeoLabel('14 平野', 132.3, 31.6);
+            drawGeoLabel('15 山地', 129.4, 31.4, 130.85, 32.25);
+            drawGeoLabel('16 山', 131.8, 31.1, 130.72, 31.59);
+            drawGeoLabel('17 山地', 132.8, 35.55);
+            drawGeoLabel('18 平野', 134.0, 34.95, 134.00, 34.28);
+            drawGeoLabel('19 海', 132.8, 34.05);
+            drawGeoLabel('20 山地', 133.6, 33.25);
+            drawGeoLabel('21 川', 134.8, 33.75);
+            drawGeoLabel('22 平野', 135.2, 35.25);
+            drawGeoLabel('23 川', 135.2, 34.95);
+            drawGeoLabel('24 湾', 135.5, 36.10);
+            drawGeoLabel('25 湖', 136.6, 35.70);
+            drawGeoLabel('26 山地', 136.0, 33.35);
+            drawGeoLabel('27 平野', 137.3, 34.25, 136.88, 35.10);
+            drawGeoLabel('28 川', 137.3, 33.92);
+            drawGeoLabel('28 山脈', 137.2, 37.35, 137.78, 35.75);
+            drawGeoLabel('29 山脈', 136.5, 36.45);
+            drawGeoLabel('30 山脈', 137.8, 34.50, 138.12, 35.15);
+            drawGeoLabel('31 山', 138.6, 34.25, 138.73, 35.30);
+            drawGeoLabel('32 大地溝帯', 139.8, 34.45, 138.95, 35.15);
+            drawGeoLabel('33 盆地', 139.4, 36.85, 138.60, 35.65);
+            drawGeoLabel('34 平野', 141.5, 36.05, 140.05, 36.05);
+            drawGeoLabel('35 川', 141.5, 35.72);
+            drawGeoLabel('34 山地', 140.4, 34.95, 139.15, 35.75);
+            drawGeoLabel('36 山脈', 139.8, 37.35);
+            drawGeoLabel('36 平野', 138.2, 38.45, 138.95, 37.82);
+            drawGeoLabel('37 川', 138.2, 38.12);
+            drawGeoLabel('38 平野', 139.1, 39.65, 139.82, 38.85);
+            drawGeoLabel('39 川', 139.1, 39.32);
+            drawGeoLabel('40 山脈', 139.1, 40.35, 140.65, 39.75);
+            drawGeoLabel('41 川', 142.3, 38.55);
+            drawGeoLabel('42 海岸', 142.6, 39.55);
+            drawGeoLabel('43 海峡', 139.8, 41.35);
+            drawGeoLabel('43 平野', 139.8, 41.02);
+            drawGeoLabel('44 平野', 140.8, 43.80);
+            drawGeoLabel('44 川', 140.8, 43.47);
+            drawGeoLabel('45 山脈', 142.5, 42.30);
+            drawGeoLabel('46 山地', 143.3, 45.10);
+            drawGeoLabel('47 平野', 144.3, 42.55);
+            drawGeoLabel('47 川', 144.3, 42.22);
+            drawGeoLabel('48 台地', 144.6, 43.85);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        function extractTopoPolygons(topology, geometry) {
+            const arcs = topology.arcs;
+            const scale = topology.transform ? topology.transform.scale : [1, 1];
+            const translate = topology.transform ? topology.transform.translate : [0, 0];
+
+            const decodeArc = (arcIndex) => {
+                const reversed = arcIndex < 0;
+                const index = reversed ? ~arcIndex : arcIndex;
+                const arc = arcs[index];
+                let x = 0, y = 0;
+                const pts = arc.map(pt => {
+                    x += pt[0];
+                    y += pt[1];
+                    return [x * scale[0] + translate[0], y * scale[1] + translate[1]];
+                });
+                return reversed ? pts.reverse() : pts;
+            };
+
+            const polygons = [];
+            const processPoly = (polyArcs) => {
+                polyArcs.forEach(ringArcs => {
+                    let ring = [];
+                    ringArcs.forEach(idx => {
+                        const decoded = decodeArc(idx);
+                        ring = ring.concat(ring.length ? decoded.slice(1) : decoded);
+                    });
+                    if (ring.length > 3) polygons.push(ring);
+                });
+            };
+
+            if (geometry.type === 'Polygon') {
+                processPoly(geometry.arcs);
+            } else if (geometry.type === 'MultiPolygon') {
+                geometry.arcs.forEach(p => processPoly(p));
+            }
+            return polygons;
+        }
+
+        // 同階層の map.jpg 専用で読み込み・表示する
+        function initD3Map() {
+            if (typeof d3 === 'undefined') {
+                const overlayText = document.getElementById('mapLoadingText');
+                if (overlayText) {
+                    overlayText.innerHTML = '⚠️ 描画ライブラリの読み込みに失敗しました。<br><button onclick="location.reload()" class="mt-2 bg-indigo-600 text-white text-xs px-3 py-1.5 rounded-lg font-bold">再読み込み</button>';
+                }
+                return;
+            }
+
+            const svgEl = d3.select("#d3MapSvg");
+            d3Svg = svgEl;
+
+            svgEl.attr("viewBox", "0 0 1000 1414");
+            svgEl.attr("preserveAspectRatio", "xMidYMid meet");
+            svgEl.style("background-color", "#ffffff");
+
+            gMapContent = svgEl.append("g").attr("class", "map-content");
+            gImageLayer = gMapContent.append("g").attr("class", "map-image-layer");
+
+            zoom2D = d3.zoom()
+                .scaleExtent([0.85, 7])
+                .on("zoom", (event) => {
+                    gMapContent.attr("transform", event.transform);
+                });
+
+            svgEl.call(zoom2D);
+
+            // map.jpg の読み込み確認と表示
+            const testImg = new Image();
+            testImg.onload = () => {
+                setMapBackgroundImage('map.jpg');
+                hideMapLoading();
+            };
+            testImg.onerror = () => {
+                const overlayText = document.getElementById('mapLoadingText');
+                if (overlayText) {
+                    overlayText.innerHTML = '⚠️ 同じフォルダに「<span class="text-rose-600 font-black">map.jpg</span>」を配置してください。';
+                }
+            };
+            testImg.src = 'map.jpg';
+        }
+
+        function setMapBackgroundImage(imageHref) {
+            if (!gImageLayer) return;
+            gImageLayer.selectAll("*").remove();
+            gImageLayer.append("image")
+                .attr("href", imageHref)
+                .attr("x", 0)
+                .attr("y", 0)
+                .attr("width", 1000)
+                .attr("height", 1414)
+                .attr("preserveAspectRatio", "xMidYMid meet");
+        }
+
+        function hideMapLoading() {
+            const overlay = document.getElementById('mapLoadingOverlay');
+            if (overlay) {
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        function focusOnLandformInD3(target) {
+            if (!d3Svg || !zoom2D) return;
+            const width = 1000;
+            const height = 1414;
+            const scale = 2.35;
+
+            const transform = d3.zoomIdentity
+                .translate(width / 2, height / 2)
+                .scale(scale)
+                .translate(-target.x, -target.y);
+
+            d3Svg.transition()
+                .duration(650)
+                .call(zoom2D.transform, transform);
+        }
+
+        function resetMapZoom() {
+            playSound('click');
+            if (!d3Svg || !zoom2D) return;
+            d3Svg.transition()
+                .duration(500)
+                .call(zoom2D.transform, d3.zoomIdentity);
+        }
+
+        function showHomeMenu() {
+            playSound('click');
+            document.getElementById('homeScreen').classList.remove('hidden');
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+        }
+
+        function updateUIDisplays() {
+            const maxCount = getMaxAvailableCount();
+            if (customQuestionCount > maxCount) {
+                customQuestionCount = maxCount;
+            }
+
+            document.querySelectorAll('.totalQNumDisplay').forEach(el => {
+                el.innerText = customQuestionCount;
+            });
+            document.getElementById('startBtnText').innerText = `${customQuestionCount}問チャレンジスタート！`;
+
+            const qCountRange = document.getElementById('qCountRange');
+            if (qCountRange) {
+                qCountRange.max = maxCount;
+                qCountRange.value = customQuestionCount;
+            }
+            const qCountLabel = document.getElementById('qCountLabel');
+            if (qCountLabel) {
+                qCountLabel.innerHTML = `<i class="fa-solid fa-list-ol text-indigo-600"></i> 出題数の変更 (1 〜 ${maxCount} 問)`;
+            }
+            const qCountValue = document.getElementById('qCountValue');
+            if (qCountValue) {
+                qCountValue.innerText = customQuestionCount;
+            }
+            const maxPriorityDisplay = document.getElementById('maxPriorityDisplay');
+            if (maxPriorityDisplay) {
+                maxPriorityDisplay.innerText = customQuestionCount;
+            }
+        }
+
+        function startGame() {
+            playSound('click');
+            inputMode = 'typing';
+
+            const activeDataset = getActiveDataset();
+            
+            let priorityList = activeDataset.filter(p => priorityItemIds.has(p.id));
+            priorityList = priorityList.sort(() => 0.5 - Math.random());
+
+            let nonPriorityList = activeDataset.filter(p => !priorityItemIds.has(p.id));
+            nonPriorityList = nonPriorityList.sort(() => 0.5 - Math.random());
+
+            let selected = [...priorityList, ...nonPriorityList].slice(0, customQuestionCount);
+            gameQuestions = selected.sort(() => 0.5 - Math.random());
+
+            currentQIndex = 0;
+            score = 0;
+
+            updateUIDisplays();
+
+            const scoreDisplayEl = document.getElementById('scoreDisplay');
+            if (scoreDisplayEl) scoreDisplayEl.innerText = '0';
+            document.getElementById('homeScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQIndex >= gameQuestions.length) {
+                finishGameSuccess();
+                return;
+            }
+
+            isAnswered = false;
+            document.getElementById('feedbackBox').classList.add('hidden');
+            document.getElementById('currentQNum').innerText = currentQIndex + 1;
+            
+            const remainingCount = gameQuestions.length - (currentQIndex + 1);
+            const remainingQEl = document.getElementById('remainingQCount');
+            if (remainingQEl) {
+                remainingQEl.innerText = remainingCount;
+            }
+
+            const inputEl = document.getElementById('answerInput');
+            inputEl.value = '';
+            inputEl.disabled = false;
+
+            const target = gameQuestions[currentQIndex];
+
+            document.getElementById('questionNumberPill').innerText = `${target.id}番`;
+            const suffixDisplay = document.getElementById('questionSuffixDisplay');
+            const inputSuffixTag = document.getElementById('inputSuffixTag');
+
+            if (target.suffix) {
+                suffixDisplay.innerText = `［ 　　　 ］ ${target.suffix}`;
+                inputSuffixTag.innerText = target.suffix;
+                inputSuffixTag.classList.remove('hidden');
+                inputEl.placeholder = `${target.suffix} の前の名称を入力`;
+            } else {
+                suffixDisplay.innerText = `［ 　　　　 ］`;
+                inputSuffixTag.classList.add('hidden');
+                inputEl.placeholder = '地形名を入力';
+            }
+
+            focusOnLandformInD3(target);
+
+            if (inputMode === 'voice') {
+                setTimeout(() => {
+                    if (!isAnswered && inputMode === 'voice') {
+                        startVoiceListening();
+                    }
+                }, 300);
+            } else {
+                inputEl.focus();
+            }
+        }
+
+        function handleFormSubmit(e) {
+            if (e) e.preventDefault();
+            if (isAnswered) return;
+            inputMode = 'typing';
+            if (isRecognizing && recognition) {
+                try { recognition.abort(); } catch (err) {}
+                stopVoiceRecognition();
+            }
+            checkAnswer();
+        }
+
+        function normalizeText(str) {
+            return str
+                .toLowerCase()
+                .replace(/[。、！？\.\,\s・＝=（）\(\)]/g, '')
+                .replace(/(です|でした|だよ|だ)$/, '')
+                .trim();
+        }
+
+        function checkAnswer() {
+            if (isAnswered) return;
+            const inputEl = document.getElementById('answerInput');
+            const rawInput = inputEl.value.trim();
+            if (!rawInput) return;
+
+            const target = gameQuestions[currentQIndex];
+            const normalizedInput = normalizeText(rawInput);
+
+            const cleanSuffix = target.suffix ? normalizeText(target.suffix) : '';
+            const acceptedSet = new Set();
+            target.aliases.forEach(alias => {
+                const normAlias = normalizeText(alias);
+                acceptedSet.add(normAlias);
+                if (cleanSuffix && !normAlias.endsWith(cleanSuffix)) {
+                    acceptedSet.add(normAlias + cleanSuffix);
+                }
+            });
+
+            const isCorrect = acceptedSet.has(normalizedInput);
+
+            isAnswered = true;
+            inputEl.disabled = true;
+
+            if (isCorrect) {
+                score++;
+                document.getElementById('scoreDisplay').innerText = score;
+                playSound('correct');
+
+                const feedbackBox = document.getElementById('feedbackBox');
+                document.getElementById('feedbackResult').innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600"></i> 正解！';
+                
+                const answerTitle = target.suffix ? `${target.name} ${target.suffix}（${target.fullName}）` : target.fullName;
+                document.getElementById('feedbackDetail').innerText = `【${target.id}番】${answerTitle}\n${target.trivia}`;
+
+                const nextBtnLabel = document.getElementById('nextBtnLabel');
+                if (currentQIndex === gameQuestions.length - 1) {
+                    nextBtnLabel.innerHTML = '結果を見る <i class="fa-solid fa-trophy"></i>';
+                } else {
+                    const remaining = gameQuestions.length - (currentQIndex + 1);
+                    nextBtnLabel.innerHTML = `次の問題へ (あと <span id="remainingQCount">${remaining}</span> 問) <i class="fa-solid fa-arrow-right"></i>`;
+                }
+
+                feedbackBox.classList.remove('hidden');
+            } else {
+                playSound('wrong');
+                showGameOver(rawInput, target);
+            }
+        }
+
+        function showGameOver(userInput, target) {
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+
+            document.getElementById('failedQNum').innerText = currentQIndex + 1;
+            
+            const answerTitle = target.suffix ? `${target.name} ${target.suffix}` : target.fullName;
+            document.getElementById('correctAnswerName').innerText = `${target.id}番：${answerTitle}`;
+            document.getElementById('failedTrivia').innerText = `【解説】${target.fullName}：${target.trivia}`;
+            document.getElementById('userWrongAnswer').innerText = userInput || '（未入力）';
+        }
+
+        function nextQuestion() {
+            playSound('click');
+            currentQIndex++;
+            if (currentQIndex >= gameQuestions.length) {
+                finishGameSuccess();
+            } else {
+                loadQuestion();
+            }
+        }
+
+        function finishGameSuccess() {
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            playSound('correct');
+            
+            document.getElementById('resultComment').innerText = '素晴らしい地理知識です！日本の主な山脈・山地・河川・平野・海流・地形（全48項目）の位置と名前を完璧にマスターできました！';
+
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 120,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        function openTeacherAuthModal() {
+            playSound('click');
+            document.getElementById('teacherPassInput').value = '';
+            document.getElementById('authErrorMsg').classList.add('hidden');
+            document.getElementById('teacherAuthModal').classList.remove('hidden');
+            document.getElementById('teacherPassInput').focus();
+        }
+
+        function closeTeacherAuthModal() {
+            document.getElementById('teacherAuthModal').classList.add('hidden');
+        }
+
+        function handleTeacherAuth(e) {
+            e.preventDefault();
+            const pass = document.getElementById('teacherPassInput').value;
+            if (pass === '1234') {
+                playSound('correct');
+                closeTeacherAuthModal();
+                openTeacherConfigModal();
+            } else {
+                playSound('wrong');
+                document.getElementById('authErrorMsg').classList.remove('hidden');
+            }
+        }
+
+        function openTeacherConfigModal() {
+            updateUIDisplays();
+            renderItemsSelectionGrid();
+            updatePriorityCountBadge();
+            document.getElementById('teacherConfigModal').classList.remove('hidden');
+        }
+
+        function closeTeacherConfigModal() {
+            document.getElementById('teacherConfigModal').classList.add('hidden');
+        }
+
+        function updateQCountValue(val) {
+            customQuestionCount = parseInt(val, 10);
+            document.getElementById('qCountValue').innerText = customQuestionCount;
+            document.getElementById('maxPriorityDisplay').innerText = customQuestionCount;
+            updatePriorityCountBadge();
+        }
+
+        function renderItemsSelectionGrid() {
+            const grid = document.getElementById('itemsSelectionGrid');
+            grid.innerHTML = '';
+
+            const dataset = getActiveDataset();
+
+            dataset.forEach(item => {
+                const isSelected = priorityItemIds.has(item.id);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `p-2 rounded-xl text-xs font-bold text-left border transition flex items-center justify-between ${
+                    isSelected 
+                        ? 'bg-rose-50 border-rose-400 text-rose-800 shadow-sm' 
+                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`;
+                btn.onclick = () => togglePriorityItem(item.id);
+
+                const label = `${item.id}. ${item.name}${item.suffix ? ' ' + item.suffix : ''}`;
+                btn.innerHTML = `
+                    <span class="truncate">${label}</span>
+                    <i class="fa-solid ${isSelected ? 'fa-thumbtack text-rose-500' : 'fa-plus text-slate-300'} text-xs flex-shrink-0 ml-1"></i>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function togglePriorityItem(id) {
+            playSound('click');
+            if (priorityItemIds.has(id)) {
+                priorityItemIds.delete(id);
+            } else {
+                priorityItemIds.add(id);
+            }
+            renderItemsSelectionGrid();
+            updatePriorityCountBadge();
+        }
+
+        function selectAllPriorityItems() {
+            playSound('click');
+            getActiveDataset().forEach(p => priorityItemIds.add(p.id));
+            renderItemsSelectionGrid();
+            updatePriorityCountBadge();
+        }
+
+        function clearAllPriorityItems() {
+            playSound('click');
+            priorityItemIds.clear();
+            renderItemsSelectionGrid();
+            updatePriorityCountBadge();
+        }
+
+        function updatePriorityCountBadge() {
+            const count = priorityItemIds.size;
+            document.getElementById('priorityCountBadge').innerText = count;
+            document.getElementById('maxPriorityDisplay').innerText = customQuestionCount;
+        }
+
+        function saveTeacherConfig() {
+            playSound('correct');
+            updateUIDisplays();
+            closeTeacherConfigModal();
+        }
+
+        window.onload = function() {
+            initSpeechRecognition();
+            initD3Map();
+            updateUIDisplays();
+
+            const inputEl = document.getElementById('answerInput');
+            if (inputEl) {
+                inputEl.addEventListener('focus', () => {
+                    if (inputMode === 'voice') {
+                        inputMode = 'typing';
+                        if (isRecognizing && recognition) {
+                            try { recognition.abort(); } catch (err) {}
+                            stopVoiceRecognition();
+                        }
+                    }
+                });
+                inputEl.addEventListener('input', () => {
+                    inputMode = 'typing';
+                    if (isRecognizing && recognition) {
+                        try { recognition.abort(); } catch (err) {}
+                        stopVoiceRecognition();
+                    }
+                });
+            }
+        };
+
+        window.addEventListener('keydown', (event) => {
+            const teacherAuth = document.getElementById('teacherAuthModal');
+            const teacherConfig = document.getElementById('teacherConfigModal');
+            if (teacherAuth && !teacherAuth.classList.contains('hidden')) return;
+            if (teacherConfig && !teacherConfig.classList.contains('hidden')) return;
+
+            const gameScreen = document.getElementById('gameScreen');
+            const feedbackBox = document.getElementById('feedbackBox');
+            if (
+                gameScreen && !gameScreen.classList.contains('hidden') &&
+                feedbackBox && !feedbackBox.classList.contains('hidden') &&
+                isAnswered
+            ) {
+                event.preventDefault();
+                nextQuestion();
+            }
+        });
+    </script>
+</body>
+</html>
